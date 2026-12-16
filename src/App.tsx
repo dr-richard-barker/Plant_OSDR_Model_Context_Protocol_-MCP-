@@ -43,6 +43,7 @@ import {
   CatalogFilterTab,
   OsdrStudyManagerModal,
 } from './components/OsdrStudyManagerModal';
+import { ExamplesView } from './components/ExamplesView';
 
 const THEME_STORAGE_KEY = 'spoke-plant-genelab-theme';
 
@@ -54,6 +55,7 @@ function getInitialTheme(): 'dark' | 'light' {
 }
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState<'explorer' | 'examples'>('explorer');
   const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme);
   const [graph, setGraph] = useState<SpokeGraphData>(STARTER_GRAPH);
   const [isCustomDataset, setIsCustomDataset] = useState(false);
@@ -511,6 +513,30 @@ export default function App() {
     handleResetView();
   };
 
+  const handleOpenExampleInExplorer = useCallback(
+    (exampleGraph: SpokeGraphData, exampleTitle: string) => {
+      setGraph(exampleGraph);
+      setIsCustomDataset(exampleGraph !== STARTER_GRAPH);
+      setSearchQuery('');
+      setSearchMatchCount(null);
+      setLayerFilter('ALL');
+      setMicrobiomeFilter('');
+      setFocusedNodeId(null);
+      setAiResult(null);
+      setActivePathwayId(null);
+      setPathwayHighlightIds(null);
+      setMultiSelectedGeneIds([]);
+      setSelectedNodeId(null);
+      setSelectedEdgeId(null);
+      setActiveTab('explorer');
+      setNotice({
+        kind: 'success',
+        text: `Loaded ${exampleTitle} (${exampleGraph.nodes.length} nodes, ${exampleGraph.edges.length} edges) into the Interactive Explorer.`,
+      });
+    },
+    []
+  );
+
   // --- NASA OSDR API Study & Metadata Handlers ---
   const handleOpenStudyManager = useCallback(
     (accession?: string, initialTab?: CatalogFilterTab) => {
@@ -677,14 +703,45 @@ export default function App() {
     <div className="h-screen w-screen flex flex-col bg-slate-50 dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 overflow-hidden">
       {/* Top Scientific Control Bar */}
       <header className="h-14 shrink-0 bg-white dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/80 px-4 flex items-center justify-between gap-3">
-        {/* Brand Wordmark */}
-        <div className="shrink-0">
+        {/* Brand Wordmark + Primary View Switch (Explorer / Examples) */}
+        <div className="flex items-center gap-3 shrink-0">
           <h1 className="text-sm xl:text-base font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
             SPOKE-Plant-GeneLab Explorer
           </h1>
+
+          <nav
+            aria-label="Workspace views"
+            className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-md shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveTab('explorer')}
+              aria-current={activeTab === 'explorer' ? 'page' : undefined}
+              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'explorer'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs dark:shadow-none'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Explorer
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('examples')}
+              aria-current={activeTab === 'examples' ? 'page' : undefined}
+              className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'examples'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs dark:shadow-none'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Examples
+            </button>
+          </nav>
         </div>
 
-        {/* Search, Layer Filter, Microbiome Filter, Layout, Reset */}
+        {/* Search, Layer Filter, Microbiome Filter, Layout, Reset (Explorer mode only) */}
+        {activeTab === 'explorer' && (
         <div className="flex items-center gap-2 flex-1 max-w-3xl min-w-0">
           <div className="relative flex-1 min-w-[150px]">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -832,9 +889,12 @@ export default function App() {
             Reset View
           </button>
         </div>
+        )}
 
         {/* OSDR Studies, Upload, AI Assistant & Light/Dark Toggle */}
         <div className="flex items-center gap-2 shrink-0">
+          {activeTab === 'explorer' && (
+            <>
           <button
             type="button"
             onClick={() => handleOpenStudyManager()}
@@ -971,6 +1031,8 @@ export default function App() {
             <Sparkles className="w-3.5 h-3.5" />
             AI Assistant
           </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -1015,85 +1077,91 @@ export default function App() {
         </div>
       )}
 
-      {/* Collapsible Gemini Natural-Language Graph Assistant */}
-      <GeminiAssistantBar
-        isOpen={aiOpen}
-        graph={graph}
-        activeResult={aiResult}
-        onResult={handleAiResult}
-        onClearResult={() => setAiResult(null)}
-        onSelectEdgeById={handleSelectEdgeById}
-        onSelectNodeById={handleSelectNodeById}
-        onClose={() => setAiOpen(false)}
-      />
+      {activeTab === 'examples' ? (
+        <ExamplesView onOpenExampleInExplorer={handleOpenExampleInExplorer} />
+      ) : (
+        <>
+          {/* Collapsible Gemini Natural-Language Graph Assistant */}
+          <GeminiAssistantBar
+            isOpen={aiOpen}
+            graph={graph}
+            activeResult={aiResult}
+            onResult={handleAiResult}
+            onClearResult={() => setAiResult(null)}
+            onSelectEdgeById={handleSelectEdgeById}
+            onSelectNodeById={handleSelectNodeById}
+            onClose={() => setAiOpen(false)}
+          />
 
-      {/* Main Split Workspace: Cytoscape Canvas + Detail Inspector */}
-      <main className="flex-1 flex min-h-0 overflow-hidden">
-        <GraphCanvas
-          ref={canvasRef}
-          graph={graph}
-          theme={theme}
-          searchQuery={searchQuery}
-          layerFilter={layerFilter}
-          studyFilterIds={studyFilterIds}
-          layoutType={layoutType}
-          aiHighlight={aiHighlight}
-          pathwayHighlightIds={pathwayHighlightIds}
-          focusedNodeId={focusedNodeId}
-          selectedElement={selectedElement}
-          onSelectNode={handleSelectNode}
-          onSelectEdge={handleSelectEdge}
-          onMultiSelectGeneNodes={handleMultiSelectGeneNodes}
-          onLayerFilterChange={handleLayerFilterChange}
-          onMatchCountChange={setSearchMatchCount}
-        />
+          {/* Main Split Workspace: Cytoscape Canvas + Detail Inspector */}
+          <main className="flex-1 flex min-h-0 overflow-hidden">
+            <GraphCanvas
+              ref={canvasRef}
+              graph={graph}
+              theme={theme}
+              searchQuery={searchQuery}
+              layerFilter={layerFilter}
+              studyFilterIds={studyFilterIds}
+              layoutType={layoutType}
+              aiHighlight={aiHighlight}
+              pathwayHighlightIds={pathwayHighlightIds}
+              focusedNodeId={focusedNodeId}
+              selectedElement={selectedElement}
+              onSelectNode={handleSelectNode}
+              onSelectEdge={handleSelectEdge}
+              onMultiSelectGeneNodes={handleMultiSelectGeneNodes}
+              onLayerFilterChange={handleLayerFilterChange}
+              onMatchCountChange={setSearchMatchCount}
+            />
 
-        <DetailInspector
-          graph={graph}
-          theme={theme}
-          selectedNode={selectedNode}
-          selectedEdge={selectedEdge}
-          focusedNodeId={focusedNodeId}
-          syncingStudyId={syncingStudyId}
-          selectedClusterGeneIds={activeClusterGeneIds}
-          clusterLabel={activeClusterLabel}
-          isManualCluster={isManualCluster}
-          activePathwayId={activePathwayId}
-          goAspect={goAspect}
-          onGoAspectChange={setGoAspect}
-          exportingReport={exportingReport}
-          onExportReport={handleExportReport}
-          onHighlightPathway={handleHighlightPathway}
-          onClearClusterSelection={() => {
-            setMultiSelectedGeneIds([]);
-            setActivePathwayId(null);
-            setPathwayHighlightIds(null);
-            canvasRef.current?.clearSelection();
-          }}
-          onSelectNodeById={handleSelectNodeById}
-          onSelectEdgeById={handleSelectEdgeById}
-          onClearSelection={() => {
-            setSelectedNodeId(null);
-            setSelectedEdgeId(null);
-            setActivePathwayId(null);
-            setPathwayHighlightIds(null);
-          }}
-          onFocusNodeNeighborhood={(nodeId) => {
-            setAiResult(null);
-            setActivePathwayId(null);
-            setPathwayHighlightIds(null);
-            setSearchQuery('');
-            setFocusedNodeId(nodeId);
-          }}
-          onOpenStudyManager={(accession) => handleOpenStudyManager(accession)}
-          onOpenMicrobiomeCatalog={handleOpenMicrobiomeCatalog}
-          onSyncStudyFromOsdr={handleSyncStudyFromOsdr}
-          onRemoveStudy={(accession) => handleRemoveStudies([accession])}
-          onRemoveStudyMetadataField={handleRemoveStudyMetadataField}
-          onResetToStarter={handleRestoreStarter}
-          isCustomDataset={isCustomDataset}
-        />
-      </main>
+            <DetailInspector
+              graph={graph}
+              theme={theme}
+              selectedNode={selectedNode}
+              selectedEdge={selectedEdge}
+              focusedNodeId={focusedNodeId}
+              syncingStudyId={syncingStudyId}
+              selectedClusterGeneIds={activeClusterGeneIds}
+              clusterLabel={activeClusterLabel}
+              isManualCluster={isManualCluster}
+              activePathwayId={activePathwayId}
+              goAspect={goAspect}
+              onGoAspectChange={setGoAspect}
+              exportingReport={exportingReport}
+              onExportReport={handleExportReport}
+              onHighlightPathway={handleHighlightPathway}
+              onClearClusterSelection={() => {
+                setMultiSelectedGeneIds([]);
+                setActivePathwayId(null);
+                setPathwayHighlightIds(null);
+                canvasRef.current?.clearSelection();
+              }}
+              onSelectNodeById={handleSelectNodeById}
+              onSelectEdgeById={handleSelectEdgeById}
+              onClearSelection={() => {
+                setSelectedNodeId(null);
+                setSelectedEdgeId(null);
+                setActivePathwayId(null);
+                setPathwayHighlightIds(null);
+              }}
+              onFocusNodeNeighborhood={(nodeId) => {
+                setAiResult(null);
+                setActivePathwayId(null);
+                setPathwayHighlightIds(null);
+                setSearchQuery('');
+                setFocusedNodeId(nodeId);
+              }}
+              onOpenStudyManager={(accession) => handleOpenStudyManager(accession)}
+              onOpenMicrobiomeCatalog={handleOpenMicrobiomeCatalog}
+              onSyncStudyFromOsdr={handleSyncStudyFromOsdr}
+              onRemoveStudy={(accession) => handleRemoveStudies([accession])}
+              onRemoveStudyMetadataField={handleRemoveStudyMetadataField}
+              onResetToStarter={handleRestoreStarter}
+              isCustomDataset={isCustomDataset}
+            />
+          </main>
+        </>
+      )}
 
       {/* NASA OSDR Study Catalog & Live Metadata Manager */}
       <OsdrStudyManagerModal
