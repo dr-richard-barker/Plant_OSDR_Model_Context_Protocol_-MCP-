@@ -1,0 +1,6 @@
+{
+  "name": "SPOKE-Plant-GeneLab Explorer",
+  "description": "Interactive FAIR plant and crop spaceflight multi-omics knowledge graph explorer integrating NASA OSDR studies, Plant Ontology (PO), PECO conditions, and TAIR10 orthology hubs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
