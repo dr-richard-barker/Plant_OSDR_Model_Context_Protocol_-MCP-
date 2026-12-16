@@ -4,7 +4,7 @@ An interactive knowledge-graph explorer for plant and crop spaceflight multi-omi
 
 ## Explore the showcase
 
-The GitHub Pages site is published at:
+Once GitHub Pages is enabled for this repository, the showcase will be available at:
 
 **https://dr-richard-barker.github.io/Plant_OSDR_Model_Context_Protocol_-MCP-/**
 
